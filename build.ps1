@@ -158,12 +158,7 @@ $components = @{
         solution_file = 'bench\NRules.Benchmark\NRules.Benchmark.sln'
         package = @{
             bin = @{
-                artifacts = @('net8.0', 'net10.0')
-                'net8.0' = @{
-                    include = @(
-                        "NRules.Benchmark\bin\$configuration\net8.0"
-                    )
-                }
+                artifacts = @('net10.0')
                 'net10.0' = @{
                     include = @(
                         "NRules.Benchmark\bin\$configuration\net10.0"
@@ -172,7 +167,7 @@ $components = @{
             }
         }
         bench = @{
-            frameworks = @('net8.0')
+            frameworks = @('net10.0')
             runner = 'NRules.Benchmark'
             categories = @('Micro')
         }

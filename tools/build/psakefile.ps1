@@ -4,8 +4,6 @@ param (
 
 properties {
     $version = $null
-    $sdkVersion = "10.0"
-    $sdkRuntimes = @("8.0", "10.0")
     $configuration = "Release"
     $baseDir = $null
 }
@@ -39,8 +37,8 @@ task Init {
         $script:solutionFile = Join-Path $baseDir "$($component.solution_file)"
         $script:solutionDir = Split-Path $script:solutionFile -Parent
     }
-    
-    Assert-DotNetSdk $sdkVersion $sdkRuntimes
+
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 }
 
 task Clean -depends Init {

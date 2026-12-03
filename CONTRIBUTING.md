@@ -29,7 +29,7 @@ By contributing to NRules, you assert that:
 
 ### Development Environment
 
-All platforms require .NET SDK 10.0 and .NET Runtime 8.0 to be installed. The build scripts verify that these are present but do not install them.
+All platforms require .NET SDK 10 (LTS) to be installed. The build scripts verify that these are present but do not install them.
 
 #### Windows
 - Visual Studio 2026 or Visual Studio Code (full Visual Studio is required for Debugger Visualizer development)

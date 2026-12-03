@@ -31,26 +31,6 @@ function Update-InternalsVisible([string] $path, [string] $publicKey, [string] $
     }
 }
 
-function Assert-DotNetSdk([string] $sdkVersion, [string[]] $runtimes) {
-    Assert ($sdkVersion -ne $null) '.NET SDK version should not be null'
-
-    $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
-
-    Assert ($null -ne (Get-Command "dotnet" -ErrorAction SilentlyContinue)) ".NET SDK not found. Install .NET SDK $sdkVersion"
-
-    $installedSdks = dotnet --list-sdks | % { ($_ -split ' ')[0] }
-    $matchingSdks = @($installedSdks | ? { $_.StartsWith("$sdkVersion.") })
-    Assert ($matchingSdks.Count -gt 0) ".NET SDK $sdkVersion not found. Install .NET SDK $sdkVersion"
-    Write-Host "Found .NET SDK $($matchingSdks -join ', ')"
-
-    $installedRuntimes = dotnet --list-runtimes | ? { $_.StartsWith("Microsoft.NETCore.App ") } | % { ($_ -split ' ')[1] }
-    foreach ($runtime in $runtimes) {
-        $matchingRuntimes = @($installedRuntimes | ? { $_.StartsWith("$runtime.") })
-        Assert ($matchingRuntimes.Count -gt 0) ".NET Runtime $runtime not found. Install .NET Runtime $runtime"
-        Write-Host "Found .NET Runtime $($matchingRuntimes -join ', ')"
-    }
-}
-
 function IsOnWindows() {
     return !(Get-Variable -Name IsWindows -ErrorAction SilentlyContinue) -or $IsWindows
 }
