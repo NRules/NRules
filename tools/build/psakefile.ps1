@@ -4,8 +4,6 @@ param (
 
 properties {
     $version = $null
-    $sdkVersion = "10.0"
-    $sdkRuntimes = @("8.0", "10.0")
     $configuration = "Release"
     $baseDir = $null
 }
@@ -39,8 +37,14 @@ task Init {
         $script:solutionFile = Join-Path $baseDir "$($component.solution_file)"
         $script:solutionDir = Split-Path $script:solutionFile -Parent
     }
-    
-    Assert-DotNetSdk $sdkVersion $sdkRuntimes
+
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+    $env:DOTNET_NOLOGO = "1"
+    $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = "false"
+
+    $sdkDir = if ($component.ContainsKey('solution_file')) { $solutionDir } else { $baseDir }
+    $sdkVersion = exec { dotnet --version } -workingDirectory $sdkDir
+    Write-Host "Using .NET SDK $sdkVersion" -ForegroundColor Green
 }
 
 task Clean -depends Init {
