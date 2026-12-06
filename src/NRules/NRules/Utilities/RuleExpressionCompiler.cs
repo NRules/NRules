@@ -39,10 +39,12 @@ internal class RuleExpressionCompiler : IRuleExpressionCompiler
 
     public ILhsFactExpression<TResult> CompileLhsFactExpression<TResult>(ExpressionElement element)
     {
+        var parameterCount = element.Expression.Parameters.Count;
+        var factMap = parameterCount == 0 ? IndexMap.Empty : IndexMap.Unit;
         var optimizedExpression = ExpressionOptimizer.Optimize<Func<Fact, TResult>>(
-            element.Expression, IndexMap.Unit, tupleInput: false, factInput: true);
+            element.Expression, factMap, tupleInput: false, factInput: true);
         var @delegate = ExpressionCompiler.Compile(optimizedExpression);
-        var argumentMap = new ArgumentMap(IndexMap.Unit, 1);
+        var argumentMap = new ArgumentMap(factMap, parameterCount);
         var expression = new LhsFactExpression<TResult>(element.Expression, @delegate, argumentMap);
         return expression;
     }

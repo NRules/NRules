@@ -143,13 +143,22 @@ internal class ReteBuilder : RuleElementVisitor<ReteBuilderContext>, IReteBuilde
 
             var alphaConditions = new List<ExpressionElement>();
             var betaConditions = new List<ExpressionElement>();
+
+            bool isPinned = false;
             foreach (var condition in conditions)
             {
-                if (condition.Imports.Count == 1 &&
-                    Equals(condition.Imports.Single(), element.Declaration))
+                bool dependsOnFact = condition.Imports.Contains(element.Declaration);
+                bool isAlpha = condition.Imports.Count == 0 ||
+                               (dependsOnFact && condition.Imports.Count == 1);
+                if (isAlpha && !isPinned)
+                {
                     alphaConditions.Add(condition);
+                }
                 else
+                {
                     betaConditions.Add(condition);
+                    if (dependsOnFact) isPinned = true;
+                }
             }
             
             foreach (var alphaCondition in alphaConditions)

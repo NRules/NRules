@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Linq.Expressions;
 using NRules.Fluent.Expressions;
 using NRules.RuleModel;
@@ -83,13 +84,91 @@ public class ExpressionRewriterTest
         Assert.True(comparer.AreEqual(expected, actual));
     }
 
+    [Fact]
+    public void Rewrite_PatternConditionNotUsingPatternParameterOmitUnused_PatternParameterRemoved()
+    {
+        // Arrange
+        TestFact1 fact1 = null!;
+        var rewriter = CreatePatternRewriter<TestFact2, TestFact1>("fact2", () => fact1, omitUnusedPatternParameter: true);
+
+        Expression<Func<TestFact2, bool>> condition = f => fact1 != null;
+        Expression<Func<TestFact1, bool>> expected = fact1 => fact1 != null;
+
+        // Act
+        var actual = rewriter.Rewrite(condition);
+
+        // Assert
+        var comparer = new ExpressionComparer(RuleCompilerOptions.Default);
+        Assert.True(comparer.AreEqual(expected, actual));
+        Assert.Equal("fact1", actual.Parameters.Single().Name);
+    }
+
+    [Fact]
+    public void Rewrite_PatternConditionNotUsingAnyParameterOmitUnused_NoParameters()
+    {
+        // Arrange
+        TestFact1 fact1 = null!;
+        var rewriter = CreatePatternRewriter<TestFact2, TestFact1>("fact2", () => fact1, omitUnusedPatternParameter: true);
+
+        Expression<Func<TestFact2, bool>> condition = f => true;
+
+        // Act
+        var actual = rewriter.Rewrite(condition);
+
+        // Assert
+        Assert.Empty(actual.Parameters);
+    }
+
+    [Fact]
+    public void Rewrite_PatternConditionUsingPatternParameterOmitUnused_PatternParameterFirst()
+    {
+        // Arrange
+        TestFact1 fact1 = null!;
+        var rewriter = CreatePatternRewriter<TestFact2, TestFact1>("fact2", () => fact1, omitUnusedPatternParameter: true);
+
+        Expression<Func<TestFact2, bool>> condition = f => f.Fact1 == fact1;
+
+        // Act
+        var actual = rewriter.Rewrite(condition);
+
+        // Assert
+        Assert.Equal(new[] { "fact2", "fact1" }, actual.Parameters.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void Rewrite_PatternExpressionNotUsingPatternParameterKeepUnused_PatternParameterKept()
+    {
+        // Arrange
+        TestFact1 fact1 = null!;
+        var rewriter = CreatePatternRewriter<TestFact2, TestFact1>("fact2", () => fact1, omitUnusedPatternParameter: false);
+
+        Expression<Func<TestFact2, bool>> condition = f => fact1 != null;
+
+        // Act
+        var actual = rewriter.Rewrite(condition);
+
+        // Assert
+        Assert.Equal(new[] { "fact2", "fact1" }, actual.Parameters.Select(p => p.Name));
+    }
+
     private static ExpressionRewriter CreateRewriter<TFact>(Expression<Func<TFact>> alias)
     {
         var symbol = alias.ToParameterExpression();
         var symbolTable = new SymbolTable();
         symbolTable.Add(new Declaration(symbol.Type, symbol.Name!));
-        
+
         return new ExpressionRewriter(symbolTable);
+    }
+
+    private static ExpressionRewriter CreatePatternRewriter<TPattern, TFact>(
+        string patternName, Expression<Func<TFact>> alias, bool omitUnusedPatternParameter)
+    {
+        var symbol = alias.ToParameterExpression();
+        var symbolTable = new SymbolTable();
+        symbolTable.Add(new Declaration(symbol.Type, symbol.Name!));
+        var patternDeclaration = new Declaration(typeof(TPattern), patternName);
+
+        return new PatternExpressionRewriter(patternDeclaration, symbolTable, omitUnusedPatternParameter);
     }
 
     public class TestFact1

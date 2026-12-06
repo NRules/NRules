@@ -63,14 +63,13 @@ internal class RuleNormalization : RuleElementVisitor<Context>
         {
             var parameter = pattern.Declaration.ToParameterExpression();
 
-            var expressions = new List<NamedExpressionElement>
+            var expressions = new List<NamedExpressionElement>(pattern.Expressions)
             {
                 Element.Condition(
                     Expression.Lambda(
                         Expression.ReferenceEqual(baseParameter, parameter),
                         baseParameter, parameter))
             };
-            expressions.AddRange(pattern.Expressions);
 
             negatedPatterns.Add(
                 Element.Not(
