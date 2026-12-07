@@ -3,7 +3,7 @@ param (
     [string]$component = 'Core'
 )
 
-$version = '1.0.5'
+$version = '1.0.6'
 $configuration = 'Release'
 
 if (Test-Path Env:CI) { $version = $Env:APPVEYOR_BUILD_VERSION }
