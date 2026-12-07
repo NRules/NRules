@@ -69,6 +69,6 @@ internal class ExpressionRewriter(ISymbolLookup symbolLookup) : ExpressionVisito
                 $"Expression parameter type mismatch. Name={declaration.Name}, ExpectedType={declaration.Type}, FoundType={parameter.Type}");
         }
         
-        return parameter;
+        return VisitParameter(parameter);
     }
 }

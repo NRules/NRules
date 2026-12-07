@@ -35,7 +35,7 @@ internal class PatternExpressionRewriter(
 
     protected override Expression VisitParameter(ParameterExpression node)
     {
-        if (node == _originalParameter)
+        if (node == _originalParameter || node == Parameters[0])
         {
             _isPatternParameterUsed = true;
             return Parameters[0];

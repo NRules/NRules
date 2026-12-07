@@ -151,6 +151,22 @@ public class ExpressionRewriterTest
         Assert.Equal(new[] { "fact2", "fact1" }, actual.Parameters.Select(p => p.Name));
     }
 
+    [Fact]
+    public void Rewrite_PatternConditionUsingPatternAliasOmitUnused_PatternParameterKept()
+    {
+        // Arrange
+        TestFact2 fact2 = null!;
+        var rewriter = CreatePatternRewriter<TestFact2, TestFact2>("fact2", () => fact2, omitUnusedPatternParameter: true);
+
+        Expression<Func<TestFact2, bool>> condition = f => fact2.Fact1 != null;
+
+        // Act
+        var actual = rewriter.Rewrite(condition);
+
+        // Assert
+        Assert.Equal(new[] { "fact2" }, actual.Parameters.Select(p => p.Name));
+    }
+
     private static ExpressionRewriter CreateRewriter<TFact>(Expression<Func<TFact>> alias)
     {
         var symbol = alias.ToParameterExpression();

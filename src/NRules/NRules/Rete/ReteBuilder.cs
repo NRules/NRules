@@ -147,10 +147,10 @@ internal class ReteBuilder : RuleElementVisitor<ReteBuilderContext>, IReteBuilde
             bool isPinned = false;
             foreach (var condition in conditions)
             {
+                bool isStatic = condition.Imports.Count == 0;
                 bool dependsOnFact = condition.Imports.Contains(element.Declaration);
-                bool isAlpha = condition.Imports.Count == 0 ||
-                               (dependsOnFact && condition.Imports.Count == 1);
-                if (isAlpha && !isPinned)
+                bool isAlpha = dependsOnFact && condition.Imports.Count == 1;
+                if (isStatic || (isAlpha && !isPinned))
                 {
                     alphaConditions.Add(condition);
                 }

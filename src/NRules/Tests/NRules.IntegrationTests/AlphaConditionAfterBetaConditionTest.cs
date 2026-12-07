@@ -73,7 +73,8 @@ public class AlphaConditionAfterBetaConditionTest : BaseRulesTestFixture
             .Where(x => x.NodeType == NodeType.Selection && x.OutputType == typeof(FactType2))
             .ToArray();
         var joinNode = schema.Nodes
-            .Single(x => x.NodeType == NodeType.Join && x.Expressions.Count == 2);
+            .Single(x => x.NodeType == NodeType.Join &&
+                         x.Expressions.Any(e => e.Value.Body.ToString().Contains("Nested")));
         var conditions = joinNode.Expressions.Select(x => x.Value.Body.ToString()).ToArray();
 
         //Assert
@@ -154,11 +155,44 @@ public class AlphaConditionAfterBetaConditionTest : BaseRulesTestFixture
         Assert.Single(selectionNodes);
     }
 
+    [Fact]
+    public void Schema_ConditionNotUsingAnyFactAfterBetaCondition_EvaluatedInAlphaNetwork()
+    {
+        //Arrange
+        var schema = Session.GetSchema();
+
+        //Act
+        var selectionNodes = schema.Nodes
+            .Where(x => x.NodeType == NodeType.Selection && x.OutputType == typeof(FactType5))
+            .ToArray();
+
+        //Assert
+        Assert.Single(selectionNodes);
+    }
+
+    [Fact]
+    public void Fire_ConditionNotUsingAnyFactAfterBetaCondition_Fires()
+    {
+        //Arrange
+        var fact1 = new FactType1 { Key = "Key1" };
+        var fact5 = new FactType5 { Key = "Key1" };
+
+        Session.Insert(fact1);
+        Session.Insert(fact5);
+
+        //Act
+        Session.Fire();
+
+        //Assert
+        Verify(x => x.Rule<PinnedNoFactConditionRule>().Fired());
+    }
+
     protected override void SetUpRules(IRulesTestSetup setup)
     {
         setup.Rule<PinnedConditionRule>();
         setup.Rule<HoistedConditionRule>();
         setup.Rule<NoFactConditionRule>();
+        setup.Rule<PinnedNoFactConditionRule>();
     }
 
     public class FactType1
@@ -183,6 +217,12 @@ public class AlphaConditionAfterBetaConditionTest : BaseRulesTestFixture
 
     public class FactType4
     {
+    }
+
+    public class FactType5
+    {
+        [NotNull]
+        public string? Key { get; set; }
     }
 
     public class NestedType
@@ -237,6 +277,26 @@ public class AlphaConditionAfterBetaConditionTest : BaseRulesTestFixture
             When()
                 .Match(() => fact1)
                 .Match(() => fact4, f => IsEnabled);
+
+            Then()
+                .Do(ctx => ctx.NoOp());
+        }
+
+        private static bool IsEnabled => true;
+    }
+
+    public class PinnedNoFactConditionRule : Rule
+    {
+        public override void Define()
+        {
+            FactType1 fact1 = null!;
+            FactType5 fact5 = null!;
+
+            When()
+                .Match(() => fact1)
+                .Match(() => fact5,
+                    f => f.Key == fact1.Key,
+                    f => IsEnabled);
 
             Then()
                 .Do(ctx => ctx.NoOp());
