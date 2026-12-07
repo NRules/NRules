@@ -16,14 +16,20 @@ internal class ExpressionRewriter(ISymbolLookup symbolLookup) : ExpressionVisito
     {
         Parameters.Clear();
         InitParameters(expression);
-        Expression body = Visit(expression.Body)!;
-        return Expression.Lambda(body, expression.TailCall, Parameters);
+        var body = Visit(expression.Body)!;
+        var parameters = GetFinalParameters();
+        return Expression.Lambda(body, expression.TailCall, parameters);
     }
 
     protected virtual void InitParameters(LambdaExpression expression)
     {
         Parameters.Clear();
         Parameters.AddRange(expression.Parameters);
+    }
+
+    protected virtual IEnumerable<ParameterExpression> GetFinalParameters()
+    {
+        return Parameters;
     }
 
     protected override Expression VisitMember(MemberExpression node)
@@ -63,6 +69,6 @@ internal class ExpressionRewriter(ISymbolLookup symbolLookup) : ExpressionVisito
                 $"Expression parameter type mismatch. Name={declaration.Name}, ExpectedType={declaration.Type}, FoundType={parameter.Type}");
         }
         
-        return parameter;
+        return VisitParameter(parameter);
     }
 }

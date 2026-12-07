@@ -9,7 +9,7 @@ internal static class BuilderExtensions
 {
     public static void DslConditions<TFact>(this PatternBuilder builder, ISymbolLookup symbolLookup, params Expression<Func<TFact, bool>>[] conditions)
     {
-        var rewriter = new PatternExpressionRewriter(builder.Declaration, symbolLookup);
+        var rewriter = new PatternExpressionRewriter(builder.Declaration, symbolLookup, omitUnusedPatternParameter: true);
         foreach (var condition in conditions)
         {
             var rewrittenCondition = rewriter.Rewrite(condition);

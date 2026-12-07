@@ -29,7 +29,7 @@ internal class LhsExpressionArguments(IArgumentMap argumentMap, Tuple? tuple, Fa
 
         if (fact != null)
         {
-            var mappedIndex = argumentMap.FactMap[argumentMap.Count - 1];
+            var mappedIndex = argumentMap.FactMap[argumentMap.FactMap.Length - 1];
             if (mappedIndex >= 0)
                 args[mappedIndex] = fact.Object;
         }

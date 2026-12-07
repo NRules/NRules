@@ -3,7 +3,7 @@ param (
     [string]$component = 'Core'
 )
 
-$version = '1.0.4'
+$version = '1.0.5'
 $configuration = 'Release'
 
 if (Test-Path Env:CI) { $version = $Env:APPVEYOR_BUILD_VERSION }
@@ -158,21 +158,16 @@ $components = @{
         solution_file = 'bench\NRules.Benchmark\NRules.Benchmark.sln'
         package = @{
             bin = @{
-                artifacts = @('net6', 'net8')
-                'net6' = @{
+                artifacts = @('net10.0')
+                'net10.0' = @{
                     include = @(
-                        "NRules.Benchmark\bin\$configuration\net6"
-                    )
-                }
-                'net8' = @{
-                    include = @(
-                        "NRules.Benchmark\bin\$configuration\net8"
+                        "NRules.Benchmark\bin\$configuration\net10.0"
                     )
                 }
             }
         }
         bench = @{
-            frameworks = @('net8')
+            frameworks = @('net10.0')
             runner = 'NRules.Benchmark'
             categories = @('Micro')
         }
