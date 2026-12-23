@@ -210,7 +210,15 @@ if ($component -eq "Core") {
     $componentList += $component
 }
 
-Import-Module .\tools\build\psake.psm1
+$psakeVersion = '4.9.0'
+$moduleDir = Join-Path $PSScriptRoot 'build/modules'
+$psakeManifest = Join-Path $moduleDir "psake/$psakeVersion/psake.psd1"
+if (-not (Test-Path $psakeManifest)) {
+    New-Item -ItemType Directory -Path $moduleDir -Force -ErrorAction Stop | Out-Null
+    Save-Module -Name psake -RequiredVersion $psakeVersion -Repository PSGallery -Path $moduleDir -ErrorAction Stop
+}
+Import-Module $psakeManifest -ErrorAction Stop
+
 $baseDir = Resolve-Path .
 $componentList | ForEach-Object {
     Invoke-psake .\tools\build\psakefile.ps1 $target -properties @{version=$version;configuration=$configuration;baseDir=$baseDir} -parameters @{component=$components[$_]}
