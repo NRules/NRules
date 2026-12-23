@@ -210,7 +210,7 @@ if ($component -eq "Core") {
     $componentList += $component
 }
 
-$psakeVersion = '4.9.0'
+$psakeVersion = '5.0.4'
 $moduleDir = Join-Path $PSScriptRoot 'build/modules'
 $psakeManifest = Join-Path $moduleDir "psake/$psakeVersion/psake.psd1"
 if (-not (Test-Path $psakeManifest)) {
@@ -219,9 +219,16 @@ if (-not (Test-Path $psakeManifest)) {
 }
 Import-Module $psakeManifest -ErrorAction Stop
 
+. (Join-Path $PSScriptRoot 'tools/build/buildutils.ps1')
+
 $baseDir = Resolve-Path .
 $componentList | ForEach-Object {
-    Invoke-psake .\tools\build\psakefile.ps1 $target -properties @{version=$version;configuration=$configuration;baseDir=$baseDir} -parameters @{component=$components[$_]}
+    $comp = $components[$_]
+    if (-not (IsCompatibleOs $comp.os)) {
+        Write-Host "Skipping $($comp.name): not supported on $(GetOsName)" -ForegroundColor Yellow
+        return
+    }
+    Invoke-psake .\tools\build\psakefile.ps1 $target -properties @{version=$version;configuration=$configuration;baseDir=$baseDir} -parameters @{component=$comp}
     if (-not $psake.build_success) {
         break
     }

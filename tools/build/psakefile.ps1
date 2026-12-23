@@ -100,7 +100,7 @@ task ResetPatch {
     }
 }
 
-task RestoreTools {
+task RestoreTools -precondition { return $component.ContainsKey('doc') -and $component.doc.ContainsKey('docfx') } {
     exec { dotnet tool restore -v minimal }
 }
 
@@ -139,12 +139,12 @@ task Test -depends Compile -precondition { return $component.ContainsKey('soluti
     }
 }
 
-task PackageNuGet -depends Compile -precondition { $component.package.ContainsKey('nuget') -and $component.ContainsKey('solution_file') } {
+task PackageNuGet -depends Compile -precondition { return $component.ContainsKey('package') -and $component.package.ContainsKey('nuget') -and $component.ContainsKey('solution_file') } {
     New-Directory $pkgOutDir
     exec { dotnet pack $solutionFile -c $configuration --no-restore --no-build -p:Version=$version -o $pkgOutDir -v minimal }
 }
 
-task PackageBin -depends Compile -precondition { $component.package.ContainsKey('bin') } {
+task PackageBin -depends Compile -precondition { return $component.ContainsKey('package') -and $component.package.ContainsKey('bin') } {
     New-Directory $binOutDir
     $bin = $component.package.bin
     foreach ($artifact in $bin.artifacts) {
@@ -172,7 +172,7 @@ task CompileDocs -depends RestoreTools -precondition { return $component.Contain
     exec { dotnet tool run docfx $docfx_project_file }
 }
 
-task Make -depends Init, Restore, Compile, Test, Package, CompileDocs -precondition { return IsCompatibleOs $component.os } {
+task Make -depends Init, Restore, Compile, Test, Package, CompileDocs {
 }
 
 task Build -depends Init, Clean, PatchFiles, Make, ResetPatch {
