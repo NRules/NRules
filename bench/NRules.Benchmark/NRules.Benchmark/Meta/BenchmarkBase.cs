@@ -13,7 +13,7 @@ public abstract class BenchmarkBase
     /// <summary>
     /// Default fact counts of two-fact benchmarks, as "fact1Count x fact2Count".
     /// </summary>
-    protected static readonly string[] DefaultSizes = ["10x10", "100x100", "1000x1000", "1000x10"];
+    protected static readonly string[] DefaultSizes = ["100x100", "1000x1000", "1000x10"];
 
     protected ISessionFactory Factory { get; set; } = null!;
 

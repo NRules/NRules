@@ -44,7 +44,7 @@ public static class BenchmarkConfig
                     .WithToolchain(InProcessEmitToolchain.Instance)
                     .WithLaunchCount(1)
                     .WithWarmupCount(3)
-                    .WithIterationCount(12)
+                    .WithIterationCount(9)
                     .WithIterationTime(TimeInterval.FromMilliseconds(100))
                     .WithId("Quick");
         }

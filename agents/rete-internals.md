@@ -367,7 +367,7 @@ bench/analysis/.venv/bin/python bench/analysis/analyze.py
 
 - The default `quick` profile runs in-process with few short iterations. It is for finding changes, not for proving them: confirm a flagged case with a second run or with `--profile full`.
 - Each run goes to `bench/results/<UTC timestamp>_<commit>[-dirty]/` (not tracked in git). Commit before a run you want to keep.
-- Two-fact benchmarks take a `Size` parameter `<fact1 count>x<fact2 count>`: `10x10`, `100x100`, `1000x1000`, `1000x10`.
+- Two-fact benchmarks take a `Size` parameter `<fact1 count>x<fact2 count>`: `100x100`, `1000x1000`, `1000x10`.
 
 | Benchmark (`Meta/`) | Covers |
 |---|---|
