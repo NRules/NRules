@@ -12,14 +12,11 @@ A run folder holds:
 Each run is compared with a baseline run. The default baseline is the previous
 run; --baseline pins one run for all comparisons.
 
-  z = (mean - baseline mean) / pooled standard deviation
-  pooled standard deviation = sqrt((sd^2 + baseline sd^2) / 2)
-
-A case is "improved" when z < -threshold and "degraded" when z > threshold,
-and the mean changed by at least --min-change percent. The second condition is
-needed because the standard deviation inside one run is much smaller than the
-difference between two runs of the same code (machine state, JIT, memory
-layout). With z alone, most cases are flagged when nothing changed.
+A case is "improved" when its mean time is lower than the baseline mean by more
+than --threshold percent, and "degraded" when it is higher by more than that
+(default: 5). The limit is a fixed percentage because two runs of the same code
+differ by 1 to 2 percent for a typical case and by more for some: the spread of
+iterations inside one run says little about the difference between runs.
 
 The script depends only on the results directory, not on the repository.
 """
@@ -165,7 +162,7 @@ def resolve_run(runs: pd.DataFrame, text: str) -> str:
 
 
 def compare(runs: pd.DataFrame, cases: pd.DataFrame, baseline: str | None,
-            threshold: float, min_change: float, alloc_tolerance: float) -> pd.DataFrame:
+            threshold: float, alloc_tolerance: float) -> pd.DataFrame:
     """Returns one row per (run, case) with the comparison against the baseline run."""
     order = list(runs["run"])
     by_run = {run: frame.set_index("case") for run, frame in cases.groupby("run")}
@@ -199,15 +196,8 @@ def compare(runs: pd.DataFrame, cases: pd.DataFrame, baseline: str | None,
     result[numeric] = result[numeric].apply(pd.to_numeric, errors="coerce")
 
     delta = result["mean_ns"] - result["baseline_mean_ns"]
-    pooled = np.sqrt((result["stddev_ns"] ** 2 + result["baseline_stddev_ns"] ** 2) / 2.0)
     result["delta_pct"] = 100.0 * delta / result["baseline_mean_ns"]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        z = delta / pooled
-    # No spread in both runs: any difference is infinitely many standard deviations.
-    z = z.where(pooled > 0, np.sign(delta) * np.inf).where(delta != 0, 0.0)
-    result["z"] = z.where(result["baseline_mean_ns"].notna() & result["mean_ns"].notna())
-    signal = result["z"].where(result["z"].isna() | (result["delta_pct"].abs() >= min_change), 0.0)
-    result["status"] = _status(signal, threshold)
+    result["status"] = _status(result["delta_pct"], threshold)
 
     alloc_delta = result["allocated_bytes"] - result["baseline_allocated_bytes"]
     result["alloc_delta_bytes"] = alloc_delta
@@ -265,8 +255,8 @@ def wide_table(comparison: pd.DataFrame, runs: pd.DataFrame, kind: str) -> tuple
         if kind == "time":
             cell = format_time(row.mean_ns)
             state = row.status
-            if not pd.isna(row.z):
-                cell += f"  {_signed(row.delta_pct)}%  z={_signed(row.z)} {MARK[state]}"
+            if not pd.isna(row.delta_pct):
+                cell += f"  {_signed(row.delta_pct)}% {MARK[state]}"
         else:
             cell = format_bytes(row.allocated_bytes)
             state = row.alloc_status
@@ -323,17 +313,18 @@ def heatmap_png(comparison: pd.DataFrame, runs: pd.DataFrame, threshold: float) 
     if compared.empty:
         return None
     order = [run for run in runs["run"] if run in set(compared["run"])]
-    z = compared.pivot(index="case", columns="run", values="z").reindex(columns=order).sort_index()
-    limit = 5.0
-    clipped = z.clip(-limit, limit)
+    change = compared.pivot(index="case", columns="run", values="delta_pct").reindex(columns=order).sort_index()
+    limit = max(4.0 * threshold, 1.0)
+    clipped = change.clip(-limit, limit)
 
-    height = max(3.0, 0.22 * len(z) + 1.5)
+    height = max(3.0, 0.22 * len(change) + 1.5)
     width = max(7.0, 1.6 * len(order) + 6.0)
     figure, axis = plt.subplots(figsize=(width, height))
     sns.heatmap(clipped, ax=axis, cmap="RdYlGn_r", center=0.0, vmin=-limit, vmax=limit,
-                linewidths=0.4, linecolor="white", annot=len(z) * len(order) <= 400, fmt=".1f",
-                annot_kws={"size": 7}, cbar_kws={"label": f"z against baseline (clipped at \u00b1{limit:g})"})
-    axis.set_title("z of time change (red: slower, green: faster)", fontsize=10)
+                linewidths=0.4, linecolor="white", annot=change.size <= 400, fmt="+.1f",
+                annot_kws={"size": 7},
+                cbar_kws={"label": f"change of mean time against baseline, % (clipped at \u00b1{limit:g})"})
+    axis.set_title("Change of mean time, % (red: slower, green: faster)", fontsize=10)
     axis.set_xlabel("")
     axis.set_ylabel("")
     axis.tick_params(axis="x", rotation=30, labelsize=8)
@@ -405,15 +396,14 @@ img { max-width: 100%; }
 
 
 def write_report(output: Path, runs: pd.DataFrame, cases: pd.DataFrame, comparison: pd.DataFrame,
-                 threshold: float, min_change: float, baseline: str | None) -> None:
+                 threshold: float, baseline: str | None) -> None:
     parts = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>NRules benchmark comparison</title>",
              f"<style>{CSS}</style></head><body>", "<h1>NRules benchmark comparison</h1>"]
 
     baseline_text = f"run {html.escape(baseline)}" if baseline else "the previous run"
     parts.append(
         "<p class='note'>Each run is compared with " + baseline_text + ". "
-        "z = (mean \u2212 baseline mean) / pooled standard deviation of the two runs. "
-        f"A case is flagged when |z| &gt; {threshold:g} and the mean changed by at least {min_change:g}%. "
+        f"A case is flagged when its mean time changed by more than {threshold:g}%. "
         "Quick-profile runs have low precision: confirm a flagged change with a second run "
         "before you act on it.</p>"
         f"<p class='legend'><span style='background:{COLOR_IMPROVED}'>{MARK[IMPROVED]} improved (faster, or less memory)</span>"
@@ -429,12 +419,12 @@ def write_report(output: Path, runs: pd.DataFrame, cases: pd.DataFrame, comparis
 
     image = heatmap_png(comparison, runs, threshold)
     if image is not None:
-        (output / "z_heatmap.png").write_bytes(image)
+        (output / "change_heatmap.png").write_bytes(image)
         parts.append("<h2>Time change, all cases</h2>")
-        parts.append(f"<img alt='Heatmap of z per case and run' src='data:image/png;base64,"
+        parts.append(f"<img alt='Heatmap of the time change per case and run' src='data:image/png;base64,"
                      f"{base64.b64encode(image).decode('ascii')}'>")
 
-    parts.append("<h2>Time per operation (mean, change against baseline, z)</h2>")
+    parts.append("<h2>Time per operation (mean, change against baseline)</h2>")
     parts.append(style_table(*wide_table(comparison, runs, "time")))
 
     parts.append("<h2>Allocated memory per operation</h2>")
@@ -456,10 +446,10 @@ def print_console_summary(comparison: pd.DataFrame, runs: pd.DataFrame) -> None:
     if flagged.empty:
         return
     print(f"\nFlagged cases in the latest run ({last}):")
-    flagged = flagged.reindex(flagged["z"].abs().sort_values(ascending=False).index)
+    flagged = flagged.reindex(flagged["delta_pct"].abs().sort_values(ascending=False).index)
     for row in flagged.itertuples(index=False):
         print(f"  {row.status:9} {row.case:80} {format_time(row.baseline_mean_ns):>10} -> "
-              f"{format_time(row.mean_ns):>10}  {_signed(row.delta_pct)}%  z={_signed(row.z)}")
+              f"{format_time(row.mean_ns):>10}  {_signed(row.delta_pct)}%")
 
 
 # ------------------------------------------------------------------ main
@@ -473,11 +463,8 @@ def main() -> int:
                         help=f"output directory (default: <results>/{REPORT_DIR_NAME})")
     parser.add_argument("--baseline", default=None,
                         help="run id, id prefix or label to compare every run with (default: the previous run)")
-    parser.add_argument("--threshold", type=float, default=1.0,
-                        help="flag a time change when |z| is above this value (default: 1.0)")
-    parser.add_argument("--min-change", type=float, default=5.0,
-                        help="flag a time change only when the mean changed by at least this percentage; "
-                             "0 flags on z alone (default: 5.0)")
+    parser.add_argument("--threshold", type=float, default=5.0,
+                        help="flag a time change when the mean changed by more than this percentage (default: 5.0)")
     parser.add_argument("--alloc-tolerance", type=float, default=1.0,
                         help="ignore allocation changes up to this percentage (default: 1.0)")
     parser.add_argument("--profile", default=None, help="use only runs of this profile (quick or full)")
@@ -510,7 +497,7 @@ def main() -> int:
     cases = cases[cases["run"].isin(runs["run"])].reset_index(drop=True)
     if not measurements.empty:
         measurements = measurements[measurements["run"].isin(runs["run"])].reset_index(drop=True)
-    comparison = compare(runs, cases, baseline, args.threshold, args.min_change, args.alloc_tolerance)
+    comparison = compare(runs, cases, baseline, args.threshold, args.alloc_tolerance)
 
     output = args.output or (args.results / REPORT_DIR_NAME)
     output.mkdir(parents=True, exist_ok=True)
@@ -518,7 +505,7 @@ def main() -> int:
     cases.to_csv(output / "cases.csv", index=False)
     measurements.to_csv(output / "measurements.csv", index=False)
     comparison.to_csv(output / "comparison.csv", index=False)
-    write_report(output, runs, cases, comparison, args.threshold, args.min_change, baseline)
+    write_report(output, runs, cases, comparison, args.threshold, baseline)
 
     print_console_summary(comparison, runs)
     print(f"\nReport: {output / 'report.html'}")
