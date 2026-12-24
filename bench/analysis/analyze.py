@@ -14,7 +14,7 @@ run; --baseline pins one run for all comparisons.
 
 A case is "improved" when its mean time is lower than the baseline mean by more
 than --threshold percent, and "degraded" when it is higher by more than that
-(default: 5). The limit is a fixed percentage because two runs of the same code
+(default: 10). The limit is a fixed percentage because two runs of the same code
 differ by 1 to 2 percent for a typical case and by more for some: the spread of
 iterations inside one run says little about the difference between runs.
 
@@ -463,8 +463,8 @@ def main() -> int:
                         help=f"output directory (default: <results>/{REPORT_DIR_NAME})")
     parser.add_argument("--baseline", default=None,
                         help="run id, id prefix or label to compare every run with (default: the previous run)")
-    parser.add_argument("--threshold", type=float, default=5.0,
-                        help="flag a time change when the mean changed by more than this percentage (default: 5.0)")
+    parser.add_argument("--threshold", type=float, default=10.0,
+                        help="flag a time change when the mean changed by more than this percentage (default: 10.0)")
     parser.add_argument("--alloc-tolerance", type=float, default=1.0,
                         help="ignore allocation changes up to this percentage (default: 1.0)")
     parser.add_argument("--profile", default=None, help="use only runs of this profile (quick or full)")

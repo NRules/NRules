@@ -65,9 +65,9 @@ The script reads all run folders and writes to `results/_report/`:
 
 Comparison rule:
 
-- Time: a case is flagged as improved or degraded when its mean changed by more than 5 % against the baseline (`--threshold`).
+- Time: a case is flagged as improved or degraded when its mean changed by more than 10 % against the baseline (`--threshold`).
 - Allocated memory: flagged on a change above 1 % (`--alloc-tolerance`).
 
-The limit is a fixed percentage because of run-to-run noise. Two quick runs of the same code differ by 1 to 2 % for a typical case, by more than 5 % for about one case in ten, and by up to 14 % in the worst case seen. Treat a single flagged case as a reason to run again, not as a result.
+The limit is a fixed percentage because of run-to-run noise. Two quick runs of the same code differ by 1 to 2 % for a typical case, by more than 5 % for about one case in ten, and by up to 14 % in the worst case seen. The 10 % band is above most of that noise, so it also hides real changes smaller than 10 %; use `--threshold` to look closer.
 
 The script needs only the results directory (first argument), not the repository.
