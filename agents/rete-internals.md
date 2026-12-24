@@ -385,7 +385,7 @@ bench/analysis/.venv/bin/python bench/analysis/analyze.py
 
 Most of them have the methods `Insert` (one batch per type), `InsertIncremental` (facts inserted one at a time, alternating between types), `InsertUpdate` and `InsertRetract`. `InsertIncremental` is the one that shows the per-activation overheads of section 8.
 
-`Expressions/*` and `Micro/*` (category `Micro`) measure compiled expression invocation and equality comparers.
+`Micro/Expressions/*` and `Micro/Equality/*` (category `Micro`) measure compiled expression invocation and equality comparers.
 
 Not covered yet: update or retract of single facts in a large session, queries chained after an aggregate, `Or` groups, and bindings.
 

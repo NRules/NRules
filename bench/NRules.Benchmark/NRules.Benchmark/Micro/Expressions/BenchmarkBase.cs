@@ -1,7 +1,7 @@
 using NRules.Diagnostics;
 using NRules.Rete;
 
-namespace NRules.Benchmark.Expressions;
+namespace NRules.Benchmark.Micro.Expressions;
 
 public abstract class BenchmarkBase
 {

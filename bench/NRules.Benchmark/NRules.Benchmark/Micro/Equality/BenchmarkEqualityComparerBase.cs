@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using BenchmarkDotNet.Attributes;
 using NRules.RuleModel;
 
-namespace NRules.Benchmark.Micro;
+namespace NRules.Benchmark.Micro.Equality;
 
 public abstract class BenchmarkEqualityComparerBase
 {
