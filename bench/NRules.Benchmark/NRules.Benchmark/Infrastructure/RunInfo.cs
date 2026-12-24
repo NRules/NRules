@@ -73,7 +73,12 @@ public class RunInfo
     {
         var informationalVersion = assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        return informationalVersion ?? assembly.GetName().Version?.ToString();
+        if (informationalVersion == null)
+            return assembly.GetName().Version?.ToString();
+
+        // The build appends "+<commit hash>" to the version; the commit is recorded separately.
+        int metadataIndex = informationalVersion.IndexOf('+');
+        return metadataIndex < 0 ? informationalVersion : informationalVersion.Substring(0, metadataIndex);
     }
 }
 
