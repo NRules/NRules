@@ -291,7 +291,7 @@ Built-in aggregators (`Aggregators/`):
 
 Memory per beta match: a `Tuple` object, one `HashSet` entry and one dictionary entry in the beta memory.
 
-Batching hides part of this. The benchmarks insert all facts with one `InsertAll`, so each `O(L)` or `O(S)` overhead is paid once per batch. With single-fact inserts or forward chaining it is paid per fact.
+Batching hides part of this. With one `InsertAll` per fact type, each `O(L)` or `O(S)` overhead is paid once per batch. With single-fact inserts or forward chaining it is paid per fact. The `InsertIncremental` benchmark methods measure the second case.
 
 ## 9. Candidate optimizations
 
@@ -357,29 +357,37 @@ These come from reading the code. No test was written or run for them.
 ## 11. Measuring
 
 ### Benchmarks
-Project: `bench/NRules.Benchmark/NRules.Benchmark` (BenchmarkDotNet, short-run job, memory diagnoser, `net10.0`).
+Project: `bench/NRules.Benchmark/NRules.Benchmark` (BenchmarkDotNet, `net10.0`). Usage, profiles, result files and the comparison script are described in `bench/README.md`.
 
 ```bash
-dotnet run -c Release --project bench/NRules.Benchmark/NRules.Benchmark -- --filter '*TwoFactJoinRule*'
-dotnet run -c Release --project bench/NRules.Benchmark/NRules.Benchmark -- --filter '*TwoFactAggregateRule*'
-dotnet run -c Release --project bench/NRules.Benchmark/NRules.Benchmark -- --anyCategories Meta
+dotnet build -c Release bench/NRules.Benchmark/NRules.Benchmark
+dotnet bench/NRules.Benchmark/NRules.Benchmark/bin/Release/net10.0/NRules.Benchmark.dll --anyCategories Meta --label "<what changed>"
+bench/analysis/.venv/bin/python bench/analysis/analyze.py
 ```
 
-| Benchmark | Covers |
-|---|---|
-| `Meta/BenchmarkOneFactRule` | alpha network, agenda |
-| `Meta/BenchmarkTwoFactJoinRule` | plain join on `b.Int % 2 == a.Int % 4` (an equality of two expressions, with low selectivity); insert, update, retract; 10 to 1000 facts per side |
-| `Meta/BenchmarkTwoFactAggregateRule` | correlated aggregate (subnet join and `GroupBy`) |
-| `Meta/BenchmarkMultipleRules` | several rules |
-| `Expressions/*` | compiled expression invocation |
-| `Micro/*` | equality comparers |
+- The default `quick` profile runs in-process with few short iterations. It is for finding changes, not for proving them: confirm a flagged case with a second run or with `--profile full`.
+- Each run goes to `bench/results/<UTC timestamp>_<commit>[-dirty]/` (not tracked in git). Commit before a run you want to keep.
+- Two-fact benchmarks take a `Size` parameter `<fact1 count>x<fact2 count>`: `10x10`, `100x100`, `1000x1000`, `1000x10`.
 
-Gaps to fill before optimizing:
-- No benchmark inserts facts one at a time. All use one `InsertAll` per type, which hides the per-activation overheads of section 8.
-- No Not or Exists, correlated or not.
-- No uncorrelated aggregate behind a non-trivial left side.
-- No deep chain (three or more patterns), and no equality join on a key with realistic selectivity.
-- No forward chaining.
+| Benchmark (`Meta/`) | Covers |
+|---|---|
+| `BenchmarkOneFactRule` | alpha network, agenda |
+| `BenchmarkMultipleRules` | many rules on one fact type |
+| `BenchmarkManyFactTypes` | routing of facts to type nodes, 10 and 100 types |
+| `BenchmarkTwoFactJoinRule` | plain join on `b.Int % 2 == a.Int % 4` (low selectivity) |
+| `BenchmarkTwoFactKeyJoinRule` | join on a key, each fact matches two others |
+| `BenchmarkThreeFactJoinRule` | chain of two key joins |
+| `BenchmarkTwoFactNotRule`, `BenchmarkTwoFactExistsRule` | correlated quantifier (join in a subnet) |
+| `BenchmarkTwoFactUncorrelatedNotRule` | quantifier over a plain alpha memory |
+| `BenchmarkTwoFactAggregateRule` | correlated aggregate (subnet join and `GroupBy`) |
+| `BenchmarkTwoFactCollectRule` | uncorrelated `Collect` behind a match (one aggregate per left tuple) |
+| `BenchmarkForwardChainingRule` | facts inserted by rule actions, one at a time |
+
+Most of them have the methods `Insert` (one batch per type), `InsertIncremental` (facts inserted one at a time, alternating between types), `InsertUpdate` and `InsertRetract`. `InsertIncremental` is the one that shows the per-activation overheads of section 8.
+
+`Expressions/*` and `Micro/*` (category `Micro`) measure compiled expression invocation and equality comparers.
+
+Not covered yet: update or retract of single facts in a large session, queries chained after an aggregate, `Or` groups, and bindings.
 
 ### Per-node metrics
 - `ISession.Metrics` (`IMetricsProvider`, `Diagnostics/MetricsAggregator.cs`) gives input and output counts, durations and element counts per node id, for insert, update and retract. Durations use `Environment.TickCount`, so the resolution is milliseconds.

@@ -1,4 +1,6 @@
-﻿using BenchmarkDotNet.Attributes;
+using System;
+using System.Collections.Generic;
+using BenchmarkDotNet.Attributes;
 using NRules.Fluent.Dsl;
 
 namespace NRules.Benchmark.Meta;
@@ -13,25 +15,25 @@ public class BenchmarkTwoFactJoinRule : BenchmarkBase
     public void Setup()
     {
         SetupRule<TestRule>();
+        var (fact1Count, fact2Count) = ParseSize(Size);
 
-        _facts1 = new TestFact1[Fact1Count];
-        for (int i = 0; i < Fact1Count; i++)
+        _facts1 = new TestFact1[fact1Count];
+        for (int i = 0; i < fact1Count; i++)
         {
             _facts1[i] = new TestFact1{IntProperty = i};
         }
 
-        _facts2 = new TestFact2[Fact2Count];
-        for (int i = 0; i < Fact2Count; i++)
+        _facts2 = new TestFact2[fact2Count];
+        for (int i = 0; i < fact2Count; i++)
         {
             _facts2[i] = new TestFact2{IntProperty = i};
         }
     }
 
-    [Params(10, 100, 1000)]
-    public int Fact1Count { get; set; }
+    [ParamsSource(nameof(Sizes))]
+    public string Size { get; set; } = null!;
 
-    [Params(10, 100, 1000)]
-    public int Fact2Count { get; set; }
+    public static IEnumerable<string> Sizes => DefaultSizes;
 
     [Benchmark]
     public int Insert()
@@ -39,6 +41,19 @@ public class BenchmarkTwoFactJoinRule : BenchmarkBase
         var session = Factory.CreateSession();
         session.InsertAll(_facts1);
         session.InsertAll(_facts2);
+        return session.Fire();
+    }
+
+    [Benchmark]
+    public int InsertIncremental()
+    {
+        var session = Factory.CreateSession();
+        int count = Math.Max(_facts1.Length, _facts2.Length);
+        for (int i = 0; i < count; i++)
+        {
+            if (i < _facts1.Length) session.Insert(_facts1[i]);
+            if (i < _facts2.Length) session.Insert(_facts2[i]);
+        }
         return session.Fire();
     }
 

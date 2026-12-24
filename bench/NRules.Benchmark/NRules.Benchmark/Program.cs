@@ -1,11 +1,25 @@
-﻿using BenchmarkDotNet.Running;
+﻿using System.IO;
+using System.Linq;
+using BenchmarkDotNet.Running;
+using NRules.Benchmark.Infrastructure;
 
 namespace NRules.Benchmark;
 
 public class Program
 {
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
-        BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+        var options = RunOptions.Parse(args);
+        var runInfo = RunInfo.Capture(options);
+        var runDirectory = options.ArtifactsPath ?? Path.Combine(options.ResultsRoot, runInfo.RunId);
+
+        var config = BenchmarkConfig.Create(options.Profile, runDirectory);
+        var summaries = BenchmarkSwitcher
+            .FromAssembly(typeof(Program).Assembly)
+            .Run(options.BenchmarkArgs, config)
+            .ToArray();
+
+        var writer = new RunResultWriter(runDirectory);
+        return writer.Write(runInfo, summaries) ? 0 : 1;
     }
 }

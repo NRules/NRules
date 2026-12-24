@@ -5,7 +5,6 @@ using NRules.RuleModel;
 
 namespace NRules.Benchmark.Micro;
 
-[MemoryDiagnoser]
 public abstract class BenchmarkEqualityComparerBase
 {
     protected readonly IEqualityComparer<object> DefaultEqualityComparer = EqualityComparer<object>.Default;
