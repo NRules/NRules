@@ -43,6 +43,8 @@ Compiles the rule model into a **Rete network** and executes rules. Key flow:
 
 Rete network node types: `RootNode` → `TypeNode` → `AlphaMemoryNode` → `JoinNode`/`NotNode`/`ExistsNode`/`AggregateNode`/`BindingNode` → `RuleNode`.
 
+Before changing anything under `src/NRules/NRules/Rete`, the aggregators, or `WorkingMemory`, read [agents/rete-internals.md](agents/rete-internals.md). It describes how joins, subnets and aggregates work, the ordering invariants they depend on, the cost of each operation, and the candidate performance optimizations. Update it when a change makes it wrong.
+
 ### Supporting Libraries
 - **NRules.Json** — JSON serialization of the rule model (System.Text.Json)
 - **NRules.Testing** — Test harness for unit testing rules
