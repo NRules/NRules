@@ -349,7 +349,16 @@ def heatmap_png(comparison: pd.DataFrame, runs: pd.DataFrame, threshold: float) 
     axis.set_xlabel("")
     axis.set_ylabel("")
     axis.tick_params(axis="x", rotation=30, labelsize=8)
-    axis.tick_params(axis="y", labelsize=7)
+    axis.tick_params(axis="y", labelsize=7, length=0)
+
+    # Left-align the case names: shift the labels left by the width of the longest one.
+    figure.canvas.draw()
+    labels = axis.get_yticklabels()
+    if labels:
+        widest = max(label.get_window_extent().width for label in labels)
+        axis.tick_params(axis="y", pad=widest * 72.0 / figure.dpi + 4)
+        for label in labels:
+            label.set_horizontalalignment("left")
     figure.tight_layout()
 
     buffer = io.BytesIO()
