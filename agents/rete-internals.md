@@ -360,13 +360,15 @@ These come from reading the code. No test was written or run for them.
 Project: `bench/NRules.Benchmark/NRules.Benchmark` (BenchmarkDotNet, `net10.0`). Usage, profiles, result files and the comparison script are described in `bench/README.md`.
 
 ```bash
-dotnet build -c Release bench/NRules.Benchmark/NRules.Benchmark
-dotnet bench/NRules.Benchmark/NRules.Benchmark/bin/Release/net10.0/NRules.Benchmark.dll --anyCategories Meta --label "<what changed>"
+./build.sh Build Benchmark
+dotnet build/bin/NRules.Benchmark/net10.0/NRules.Benchmark.dll --anyCategories Meta --label "<what changed>"
 bench/analysis/.venv/bin/python bench/analysis/analyze.py
 ```
 
+- `./build.sh Build Benchmark` builds NRules and the benchmarks in Release with the release version number, and copies the binaries to `build/bin/NRules.Benchmark/net10.0`. Run the benchmarks from there, not from the project's `bin` folder.
+
 - The default `quick` profile runs in-process with few short iterations. It is for finding changes, not for proving them: confirm a flagged case with a second run or with `--profile full`.
-- Each run goes to `bench/results/<UTC timestamp>_<commit>[-dirty]/` (not tracked in git). Commit before a run you want to keep.
+- Each run goes to `bench/results/<UTC timestamp>_<commit>[-dirty]/` (not tracked in git). Commit and rebuild before a run you want to keep: the run records the commit the binaries were built from and warns when it differs from the checkout.
 - Two-fact benchmarks take a `Size` parameter `<fact1 count>x<fact2 count>`: `100x100`, `1000x1000`, `1000x10`.
 
 | Benchmark (`Meta/`) | Covers |

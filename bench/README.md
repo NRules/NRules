@@ -6,17 +6,20 @@
 
 ## Run benchmarks
 
+Run the commands from the repository root.
+
 ```bash
-dotnet build -c Release bench/NRules.Benchmark/NRules.Benchmark
+# Build NRules and the benchmarks; the binaries go to build/bin/NRules.Benchmark
+./build.sh Build Benchmark
 
 # All benchmarks, quick profile
-dotnet bench/NRules.Benchmark/NRules.Benchmark/bin/Release/net10.0/NRules.Benchmark.dll --filter '*'
+dotnet build/bin/NRules.Benchmark/net10.0/NRules.Benchmark.dll --filter '*'
 
 # Rule-level benchmarks only, with a label
-dotnet bench/NRules.Benchmark/NRules.Benchmark/bin/Release/net10.0/NRules.Benchmark.dll --anyCategories Meta --label "before join index"
+dotnet build/bin/NRules.Benchmark/net10.0/NRules.Benchmark.dll --anyCategories Meta --label "before join index"
 
 # Some benchmarks, full profile
-dotnet bench/NRules.Benchmark/NRules.Benchmark/bin/Release/net10.0/NRules.Benchmark.dll --filter '*TwoFactJoinRule*' --profile full
+dotnet build/bin/NRules.Benchmark/net10.0/NRules.Benchmark.dll --filter '*TwoFactJoinRule*' --profile full
 ```
 
 Options of the runner (all other options go to BenchmarkDotNet):
