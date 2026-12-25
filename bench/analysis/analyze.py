@@ -78,7 +78,10 @@ def load_runs(results_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
             "cpu": _cpu_text(meta),
             "memory_gb": meta.get("memoryGb"),
             "duration_s": meta.get("durationSeconds"),
+            "warnings": " ".join(meta.get("warnings") or []),
         })
+        for warning in meta.get("warnings") or []:
+            print(f"warning: {run_dir.name}: {warning}", file=sys.stderr)
 
         files = [r["file"] for r in meta.get("results", [])]
         if not files:
@@ -218,7 +221,8 @@ def compare(runs: pd.DataFrame, cases: pd.DataFrame, baseline: str | None,
     result["alloc_delta_pct"] = 100.0 * alloc_delta / result["baseline_allocated_bytes"].replace(0, np.nan)
     alloc_signal = alloc_delta.where(
         alloc_delta.abs() > alloc_tolerance / 100.0 * result["baseline_allocated_bytes"].abs(), 0.0)
-    result["alloc_status"] = _status(alloc_signal, 0.0)
+    # Without both readings there is nothing to compare: the status is "new", not "unchanged".
+    result["alloc_status"] = _status(alloc_signal.where(alloc_delta.notna()), 0.0)
     return result
 
 
@@ -275,7 +279,12 @@ def wide_table(comparison: pd.DataFrame, runs: pd.DataFrame, kind: str) -> tuple
             cell = format_bytes(row.allocated_bytes)
             state = row.alloc_status
             if not pd.isna(row.alloc_delta_bytes) and row.alloc_delta_bytes != 0:
-                cell += f"  {_signed(row.alloc_delta_pct, 2)}% {MARK[state]}"
+                if pd.isna(row.alloc_delta_pct):
+                    # The baseline is 0 B, so there is no percentage: show the change in bytes.
+                    sign = "+" if row.alloc_delta_bytes > 0 else "-"
+                    cell += f"  {sign}{format_bytes(abs(row.alloc_delta_bytes))} {MARK[state]}"
+                else:
+                    cell += f"  {_signed(row.alloc_delta_pct, 2)}% {MARK[state]}"
         text.at[row.case, row.run] = cell.strip()
         status.at[row.case, row.run] = state
     return text, status

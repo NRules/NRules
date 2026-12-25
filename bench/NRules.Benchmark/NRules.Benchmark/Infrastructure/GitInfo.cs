@@ -25,9 +25,18 @@ public class GitInfo
         info.Commit = Run(root, "rev-parse HEAD");
         info.CommitShort = Run(root, "rev-parse --short=8 HEAD");
         info.CommitTimestamp = Run(root, "show -s --format=%cI HEAD");
-        var status = Run(root, "status --porcelain --untracked-files=no");
+        var status = Run(root, "status --porcelain --untracked-files=normal");
         info.IsDirty = status == null ? null : status.Length > 0;
         return info;
+    }
+
+    /// <summary>
+    /// Commit timestamp of the given commit, or <c>null</c> when it cannot be read.
+    /// </summary>
+    public static string? GetCommitTimestamp(string startDirectory, string commit)
+    {
+        var root = FindRepositoryRoot(startDirectory);
+        return root == null ? null : Run(root, $"show -s --format=%cI {commit}");
     }
 
     public static string? FindRepositoryRoot(string startDirectory)

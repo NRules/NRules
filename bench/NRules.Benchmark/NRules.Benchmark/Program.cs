@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Linq;
 using BenchmarkDotNet.Running;
 using NRules.Benchmark.Infrastructure;
@@ -11,6 +12,8 @@ public class Program
     {
         var options = RunOptions.Parse(args);
         var runInfo = RunInfo.Capture(options);
+        foreach (var warning in runInfo.Warnings)
+            Console.Error.WriteLine($"warning: {warning}");
         var runDirectory = options.ArtifactsPath ?? Path.Combine(options.ResultsRoot, runInfo.RunId);
 
         var config = BenchmarkConfig.Create(options.Profile, runDirectory);
