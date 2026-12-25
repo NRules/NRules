@@ -74,7 +74,9 @@ def load_runs(results_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
             "commit": meta.get("commitShort") or (meta.get("commit") or "")[:8],
             "dirty": meta.get("isDirty"),
             "runtime": meta.get("runtime"),
-            "machine": meta.get("machineName"),
+            "os": meta.get("operatingSystem"),
+            "cpu": _cpu_text(meta),
+            "memory_gb": meta.get("memoryGb"),
             "duration_s": meta.get("durationSeconds"),
         })
 
@@ -101,6 +103,18 @@ def load_runs(results_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
     runs["timestamp"] = pd.to_datetime(runs["timestamp"], utc=True, errors="coerce")
     runs = runs.sort_values(["timestamp", "run"]).reset_index(drop=True)
     return runs, cases, measurements
+
+
+def _cpu_text(meta: dict) -> str | None:
+    cpu = meta.get("cpu")
+    cores = meta.get("physicalCoreCount") or meta.get("logicalCoreCount") or meta.get("processorCount")
+    architecture = meta.get("architecture")
+    parts = [str(cpu)] if cpu else []
+    if cores:
+        parts.append(f"{cores} cores")
+    if architecture and not cpu:
+        parts.append(str(architecture))
+    return ", ".join(parts) or None
 
 
 def _read_case(run_id: str, benchmark: dict) -> tuple[dict, list[dict]]:
@@ -314,17 +328,24 @@ def heatmap_png(comparison: pd.DataFrame, runs: pd.DataFrame, threshold: float) 
         return None
     order = [run for run in runs["run"] if run in set(compared["run"])]
     change = compared.pivot(index="case", columns="run", values="delta_pct").reindex(columns=order).sort_index()
-    limit = max(4.0 * threshold, 1.0)
-    clipped = change.clip(-limit, limit)
+    # Cells inside the tolerance band stay white. Outside it the color starts at a clear tint
+    # at the threshold and reaches full strength at four times the threshold.
+    limit = max(4.0 * threshold, threshold + 1.0)
+    excess = ((change.abs() - threshold) / (limit - threshold)).clip(0.0, 1.0)
+    strength = (0.35 + 0.65 * excess).where(change.abs() > threshold, 0.0)
+    colored = (np.sign(change) * strength).where(change.notna())
+
+    from matplotlib.colors import LinearSegmentedColormap
+    colormap = LinearSegmentedColormap.from_list("change", ["#1b7837", "#ffffff", "#b2182b"])
 
     height = max(3.0, 0.22 * len(change) + 1.5)
     width = max(7.0, 1.6 * len(order) + 6.0)
     figure, axis = plt.subplots(figsize=(width, height))
-    sns.heatmap(clipped, ax=axis, cmap="RdYlGn_r", center=0.0, vmin=-limit, vmax=limit,
-                linewidths=0.4, linecolor="white", annot=change.size <= 400, fmt="+.1f",
-                annot_kws={"size": 7},
-                cbar_kws={"label": f"change of mean time against baseline, % (clipped at \u00b1{limit:g})"})
-    axis.set_title("Change of mean time, % (red: slower, green: faster)", fontsize=10)
+    annotations = change.apply(lambda column: column.map(lambda v: "" if pd.isna(v) else f"{v:+.1f}"))
+    sns.heatmap(colored, ax=axis, cmap=colormap, vmin=-1.0, vmax=1.0, cbar=False,
+                linewidths=0.4, linecolor="#dddddd",
+                annot=annotations if change.size <= 400 else False, fmt="", annot_kws={"size": 7})
+    axis.set_title(f"Time change, % (colored outside \u00b1{threshold:g}%)", fontsize=10)
     axis.set_xlabel("")
     axis.set_ylabel("")
     axis.tick_params(axis="x", rotation=30, labelsize=8)

@@ -38,7 +38,7 @@ Each run writes `results/<UTC timestamp>_<commit>[-dirty]/`:
 
 | File | Content |
 |---|---|
-| `run.json` | Run metadata: `schemaVersion`, `runId`, `timestampUtc`, `label`, `profile`, `arguments`, `version`, `branch`, `commit`, `commitShort`, `commitTimestamp`, `isDirty`, BenchmarkDotNet version, runtime, OS, machine, duration, and the list of result files. |
+| `run.json` | Run metadata: `schemaVersion`, `runId`, `timestampUtc`, `label`, `profile`, `arguments`, `version`, `branch`, `commit`, `commitShort`, `commitTimestamp`, `isDirty`, BenchmarkDotNet version, runtime, OS name and version, architecture, CPU model and core counts, memory, duration, and the list of result files. |
 | `<benchmark class>.json` | BenchmarkDotNet full JSON report of one benchmark class: for each case the parameters, all measurements, the statistics and the memory figures. |
 | `*.log` | BenchmarkDotNet log of the run. |
 

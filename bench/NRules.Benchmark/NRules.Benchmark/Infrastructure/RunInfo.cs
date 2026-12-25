@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using BenchmarkDotNet.Environments;
 using BenchmarkDotNet.Running;
 
 namespace NRules.Benchmark.Infrastructure;
@@ -32,8 +33,10 @@ public class RunInfo
     public string Runtime { get; set; } = string.Empty;
     public string OperatingSystem { get; set; } = string.Empty;
     public string Architecture { get; set; } = string.Empty;
-    public int ProcessorCount { get; set; }
-    public string MachineName { get; set; } = string.Empty;
+    public string? Cpu { get; set; }
+    public int? PhysicalCoreCount { get; set; }
+    public int LogicalCoreCount { get; set; }
+    public double MemoryGb { get; set; }
 
     public double? DurationSeconds { get; set; }
     public List<RunResultFile> Results { get; set; } = new();
@@ -46,6 +49,9 @@ public class RunInfo
         var runId = timestamp.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         runId += "_" + (git.CommitShort ?? "nogit");
         if (git.IsDirty == true) runId += "-dirty";
+
+        var host = HostEnvironmentInfo.GetCurrent();
+        var cpu = host.Cpu.Value;
 
         return new RunInfo
         {
@@ -64,8 +70,10 @@ public class RunInfo
             Runtime = RuntimeInformation.FrameworkDescription,
             OperatingSystem = RuntimeInformation.OSDescription,
             Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
-            ProcessorCount = Environment.ProcessorCount,
-            MachineName = Environment.MachineName,
+            Cpu = cpu?.ProcessorName,
+            PhysicalCoreCount = cpu?.PhysicalCoreCount,
+            LogicalCoreCount = cpu?.LogicalCoreCount ?? Environment.ProcessorCount,
+            MemoryGb = Math.Round(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024.0 * 1024.0 * 1024.0), 1),
         };
     }
 
