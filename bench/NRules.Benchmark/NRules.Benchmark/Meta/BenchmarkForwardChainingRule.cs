@@ -25,7 +25,7 @@ public class BenchmarkForwardChainingRule : BenchmarkBase
         }
     }
 
-    [Params(10, 100, 1000)]
+    [Params(100, 1000)]
     public int FactCount { get; set; }
 
     [Benchmark]
