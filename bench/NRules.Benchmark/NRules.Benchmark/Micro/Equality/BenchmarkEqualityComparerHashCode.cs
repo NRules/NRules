@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Attributes;
 
-namespace NRules.Benchmark.Micro;
+namespace NRules.Benchmark.Micro.Equality;
 
 [BenchmarkCategory("Micro", "Equality")]
 public class BenchmarkEqualityComparerHashCode : BenchmarkEqualityComparerBase

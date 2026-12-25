@@ -121,5 +121,8 @@ $RECYCLE.BIN/
 # Mac folder attributes
 .DS_Store
 
-# Benchmak Results
+# Benchmark Results
 BenchmarkDotNet.Artifacts
+bench/results/
+bench/analysis/.venv/
+__pycache__/

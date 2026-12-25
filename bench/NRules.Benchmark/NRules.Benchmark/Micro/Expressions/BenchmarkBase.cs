@@ -1,10 +1,8 @@
-﻿using BenchmarkDotNet.Attributes;
 using NRules.Diagnostics;
 using NRules.Rete;
 
-namespace NRules.Benchmark.Expressions;
+namespace NRules.Benchmark.Micro.Expressions;
 
-[MemoryDiagnoser]
 public abstract class BenchmarkBase
 {
     internal IExecutionContext Context;

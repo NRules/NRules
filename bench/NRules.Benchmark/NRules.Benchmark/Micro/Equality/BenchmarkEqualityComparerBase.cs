@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using BenchmarkDotNet.Attributes;
 using NRules.RuleModel;
 
-namespace NRules.Benchmark.Micro;
+namespace NRules.Benchmark.Micro.Equality;
 
-[MemoryDiagnoser]
 public abstract class BenchmarkEqualityComparerBase
 {
     protected readonly IEqualityComparer<object> DefaultEqualityComparer = EqualityComparer<object>.Default;

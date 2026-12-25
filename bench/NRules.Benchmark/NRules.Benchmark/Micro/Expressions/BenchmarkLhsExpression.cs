@@ -8,7 +8,7 @@ using NRules.RuleModel.Builders;
 using NRules.Utilities;
 using Tuple = NRules.Rete.Tuple;
 
-namespace NRules.Benchmark.Expressions;
+namespace NRules.Benchmark.Micro.Expressions;
 
 [BenchmarkCategory("Micro", "Expressions")]
 public class BenchmarkLhsExpression : BenchmarkBase
